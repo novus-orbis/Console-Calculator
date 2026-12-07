@@ -1,6 +1,2 @@
-# Visual Studio Code
 .vscode/
-main.exe
-
-# Built Visual Studio Code Extensions
-*.vsix
+build/
