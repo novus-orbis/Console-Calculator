@@ -29,6 +29,7 @@ typedef enum {
     TOKEN_ARCSIN,
     TOKEN_ARCCOS,
     TOKEN_ARCTAN,
+    TOKEN_ABS,
     TOKEN_EXPR_END,
     TOKEN_UNKNOWN
 } TokenType;
@@ -82,6 +83,7 @@ static const struct {
     [TOKEN_ARCSIN] = {ASSOC_NONE, PREC_NONE, PREC_NONE},
     [TOKEN_ARCCOS] = {ASSOC_NONE, PREC_NONE, PREC_NONE},
     [TOKEN_ARCTAN] = {ASSOC_NONE, PREC_NONE, PREC_NONE},
+    [TOKEN_ABS] = {ASSOC_NONE, PREC_NONE, PREC_NONE},
     [TOKEN_EXPR_END] = {ASSOC_NONE, PREC_NONE, PREC_NONE},
     [TOKEN_UNKNOWN] = {ASSOC_NONE, PREC_NONE, PREC_NONE}
 };
@@ -90,6 +92,27 @@ static const char* start_c;
 static const char* curr_c;
 static Token curr_tok;
 static double answer = 0.0;
+
+static double stack[256] = {};
+static size_t stack_size = 0;
+
+bool push_operand(double value) {
+    if (stack_size == 128) {
+        return false;
+    }
+
+    stack[stack_size++] = value;
+    return true;
+}
+
+bool pop_operand(double* value) {
+    if (stack_size == 0) {
+        return false;
+    }
+
+    *value = stack[--stack_size];
+    return true;
+}
 
 static void next_token() {
     while (isspace(*curr_c)) {
@@ -122,6 +145,11 @@ static void next_token() {
             }
             break;
         case 'a':
+            if (length == 3 && start_c[1] == 'b' && start_c[2] == 's') {
+                curr_tok = MAKE_TOKEN(TOKEN_ABS);
+                return;
+            }
+            
             if (length == 6 && memcmp(start_c + 1, "rc", 2) == 0) {
                 switch (start_c[3]) {
                 case 's':
@@ -235,30 +263,64 @@ static void next_token() {
     }
 }
 
-static bool evaluate_prec(Precedence prec, double* result);
+static bool evaluate_prec(Precedence prec);
 
-static bool evaluate_func_arg(double* result) {
-    return curr_tok.type == TOKEN_LEFT_PAREN && evaluate_prec(PREC_NONE, result);
+static bool evaluate_func(double (*func)(double)) {
+    if (curr_tok.type != TOKEN_LEFT_PAREN) {
+        return false;
+    }
+
+    next_token();
+
+    if (!evaluate_prec(PREC_NONE)) {
+        return false;
+    }
+
+    if (curr_tok.type != TOKEN_RIGHT_PAREN) {
+        return false;
+    }
+
+    double value;
+    if (!pop_operand(&value)) {
+        return false;
+    }
+
+    if (!push_operand(func(value))) {
+        return false;
+    }
+
+    next_token();
+    return true;
 }
 
-static bool evaluate_nud(double* result) {
+static bool evaluate_nud() {
     Token token = curr_tok;
     next_token();
 
     switch (token.type) {
     case TOKEN_PLUS:
-        if (!evaluate_prec(parse_info[token.type].prec_prefix, result)) {
+        if (!evaluate_prec(parse_info[token.type].prec_prefix)) {
             return false;
         }
         return true;
-    case TOKEN_MINUS:
-        if (!evaluate_prec(parse_info[token.type].prec_prefix, result)) {
+    case TOKEN_MINUS: {
+        if (!evaluate_prec(parse_info[token.type].prec_prefix)) {
             return false;
         }
-        *result = -*result;
+
+        double value;
+        if (!pop_operand(&value)) {
+            return false;
+        }
+
+        if (!push_operand(-value)) {
+            return false;
+        }
+
         return true;
+    }
     case TOKEN_LEFT_PAREN:
-        if (!evaluate_prec(PREC_NONE, result)) {
+        if (!evaluate_prec(PREC_NONE)) {
             return false;
         }
 
@@ -269,142 +331,166 @@ static bool evaluate_nud(double* result) {
         next_token();
         return true;
     case TOKEN_NUMBER:
-        *result = token.number;
+        if (!push_operand(token.number)) {
+            return false;
+        }
+        
         return true;
     case TOKEN_ANS:
-        *result = answer;
+        if (!push_operand(answer)) {
+            return false;
+        }
+        
         return true;
     case TOKEN_E:
-        *result = 2.71828182845904523536;
+        if (!push_operand(2.71828182845904523536)) {
+            return false;
+        }
+        
         return true;
     case TOKEN_PI:
-        *result = 3.14159265358979323846;
+        if (!push_operand(3.14159265358979323846)) {
+            return false;
+        }
+        
         return true;
     case TOKEN_SQRT:
-        if (!evaluate_func_arg(result)) {
+        if (!evaluate_func(sqrt)) {
             return false;
         }
 
-        *result = sqrt(*result);
         return true;
     case TOKEN_LOG:
-        if (!evaluate_func_arg(result)) {
+        if (!evaluate_func(log10)) {
             return false;
         }
 
-        *result = log10(*result);
         return true;
     case TOKEN_SIN:
-        if (!evaluate_func_arg(result)) {
+        if (!evaluate_func(sin)) {
             return false;
         }
 
-        *result = sin(*result);
         return true;
     case TOKEN_COS:
-        if (!evaluate_func_arg(result)) {
+        if (!evaluate_func(cos)) {
             return false;
         }
 
-        *result = cos(*result);
         return true;
     case TOKEN_TAN:
-        if (!evaluate_func_arg(result)) {
+        if (!evaluate_func(tan)) {
             return false;
         }
 
-        *result = tan(*result);
         return true;
     case TOKEN_ARCSIN:
-        if (!evaluate_func_arg(result)) {
+        if (!evaluate_func(asin)) {
             return false;
         }
 
-        *result = asin(*result);
         return true;
     case TOKEN_ARCCOS:
-        if (!evaluate_func_arg(result)) {
+        if (!evaluate_func(acos)) {
             return false;
         }
 
-        *result = acos(*result);
         return true;
     case TOKEN_ARCTAN:
-        if (!evaluate_func_arg(result)) {
+        if (!evaluate_func(atan)) {
             return false;
         }
 
-        *result = atan(*result);
+        return true;
+    case TOKEN_ABS:
+        if (!evaluate_func(fabs)) {
+            return false;
+        }
+
         return true;
     default:
         return false;
     }
 }
 
-static bool evaluate_led(double* lhs) {
+static bool evaluate_led() {
     Token op = curr_tok;
     next_token();
 
+    double lhs;
+    if (!pop_operand(&lhs)) {
+        return false;
+    }
+
     if (op.type == TOKEN_EXCLAIM) {
-        *lhs = tgamma(*lhs + 1.0);
+        if (!push_operand(tgamma(lhs + 1.0))) {
+            return false;
+        }
+
         return true;
     }
 
-    double rhs;
     if (parse_info[op.type].assoc == ASSOC_RIGHT) {
-        if (!evaluate_prec(parse_info[op.type].prec_infix - 1, &rhs)) {
+        if (!evaluate_prec(parse_info[op.type].prec_infix - 1)) {
             return false;
         }
     } else {
-        if (!evaluate_prec(parse_info[op.type].prec_infix, &rhs)) {
+        if (!evaluate_prec(parse_info[op.type].prec_infix)) {
             return false;
         }
+    }
+
+    double rhs;
+    if (!pop_operand(&rhs)) {
+        return false;
     }
 
     switch (op.type) {
     case TOKEN_PLUS:
-        *lhs += rhs;
-        return true;
+        lhs += rhs;
+        break;
     case TOKEN_MINUS:
-        *lhs -= rhs;
-        return true;
+        lhs -= rhs;
+        break;
     case TOKEN_ASTERISK:
-        *lhs *= rhs;
-        return true;
+        lhs *= rhs;
+        break;
     case TOKEN_SLASH:
-        *lhs /= rhs;
-        return true;
+        lhs /= rhs;
+        break;
     case TOKEN_CARET:
-        *lhs = pow(*lhs, rhs);
-        return true;
-    case TOKEN_LEFT_PAREN:
-        return true;
+        lhs = pow(lhs, rhs);
+        break;
     default:
         return false;
     }
+
+    if (!push_operand(lhs)) {
+        return false;
+    }
+
+    return true;
 }
 
-static bool evaluate_prec(Precedence prec, double* result) {
-    double lhs;
-    if (!evaluate_nud(&lhs)) {
+static bool evaluate_prec(Precedence prec) {
+    if (!evaluate_nud()) {
         return false;
     }
 
     while (prec < parse_info[curr_tok.type].prec_infix) {
-        if (!evaluate_led(&lhs)) {
+        if (!evaluate_led()) {
             return false;
         }
     }
 
-    *result = lhs;
     return true;
 }
 
-static bool evaluate(const char* expr, double* result) {
+static bool evaluate(const char* expr) {
     curr_c = expr;
     next_token();
 
-    if (!evaluate_prec(PREC_NONE, result)) {
+    if (!evaluate_prec(PREC_NONE)) {
         return false;
     }
 
@@ -412,12 +498,19 @@ static bool evaluate(const char* expr, double* result) {
         return false;
     }
 
+    if (stack_size != 1) {
+        return false;
+    }
+
+    pop_operand(&answer);
+    stack_size = 0;
+
     return true;
 }
 
 int main(int argc, char** argv) {
     if (argc > 1) {
-        if (!evaluate(argv[1], &answer)) {
+        if (!evaluate(argv[1])) {
             printf("SYNTAX ERROR\n");
         } else {
             printf("%.*g\n", DBL_DIG, answer);
@@ -427,9 +520,16 @@ int main(int argc, char** argv) {
 
         while (true) {
             printf(">> ");
-            fgets(input, sizeof(input), stdin);
+
+            if (fgets(input, sizeof(input), stdin) == NULL) {
+                if (ferror(stdin)) {
+                    perror("ERROR READING INPUT");
+                    return EXIT_FAILURE;
+                }
+            }
+
             if (memchr(input, '\n', sizeof(input)) == NULL) {
-                printf("EXPRESSION TOO LONG\n");
+                printf("INPUT TOO LONG\n");
                 int c;
                 while ((c = fgetc(stdin)) != '\n' && c != EOF);
             } else {
@@ -443,7 +543,7 @@ int main(int argc, char** argv) {
                     continue;
                 }
 
-                if (!evaluate(input, &answer)) {
+                if (!evaluate(input)) {
                     printf("SYNTAX ERROR\n");
                 } else {
                     printf("%.*g\n", DBL_DIG, answer);
@@ -452,5 +552,5 @@ int main(int argc, char** argv) {
         }
     }
 
-    return 0;
+    return EXIT_SUCCESS;
 }
