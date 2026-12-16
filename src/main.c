@@ -366,6 +366,12 @@ static bool evaluate_nud() {
         }
 
         return true;
+    case TOKEN_LN:
+        if (!evaluate_func(log)) {
+            return false;
+        }
+
+        return true;
     case TOKEN_SIN:
         if (!evaluate_func(sin)) {
             return false;
