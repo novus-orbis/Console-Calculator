@@ -91,10 +91,11 @@ static const struct {
 static const char* start_c;
 static const char* curr_c;
 static Token curr_tok;
-static double answer = 0.0;
 
 static double stack[256] = {};
 static size_t stack_size = 0;
+
+static double answer = 0.0;
 
 bool push_operand(double value) {
     if (stack_size == 128) {
