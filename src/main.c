@@ -20,6 +20,7 @@ typedef enum {
     TOKEN_ANS,
     TOKEN_E,
     TOKEN_PI,
+    TOKEN_ABS,
     TOKEN_SQRT,
     TOKEN_LOG,
     TOKEN_LN,
@@ -29,7 +30,6 @@ typedef enum {
     TOKEN_ARCSIN,
     TOKEN_ARCCOS,
     TOKEN_ARCTAN,
-    TOKEN_ABS,
     TOKEN_EXPR_END,
     TOKEN_UNKNOWN
 } TokenType;
@@ -74,6 +74,7 @@ static const struct {
     [TOKEN_ANS] = {ASSOC_NONE, PREC_NONE, PREC_NONE},
     [TOKEN_E] = {ASSOC_NONE, PREC_NONE, PREC_NONE},
     [TOKEN_PI] = {ASSOC_NONE, PREC_NONE, PREC_NONE},
+    [TOKEN_ABS] = {ASSOC_NONE, PREC_NONE, PREC_NONE},
     [TOKEN_SQRT] = {ASSOC_NONE, PREC_NONE, PREC_NONE},
     [TOKEN_LOG] = {ASSOC_NONE, PREC_NONE, PREC_NONE},
     [TOKEN_LN] = {ASSOC_NONE, PREC_NONE, PREC_NONE},
@@ -83,7 +84,6 @@ static const struct {
     [TOKEN_ARCSIN] = {ASSOC_NONE, PREC_NONE, PREC_NONE},
     [TOKEN_ARCCOS] = {ASSOC_NONE, PREC_NONE, PREC_NONE},
     [TOKEN_ARCTAN] = {ASSOC_NONE, PREC_NONE, PREC_NONE},
-    [TOKEN_ABS] = {ASSOC_NONE, PREC_NONE, PREC_NONE},
     [TOKEN_EXPR_END] = {ASSOC_NONE, PREC_NONE, PREC_NONE},
     [TOKEN_UNKNOWN] = {ASSOC_NONE, PREC_NONE, PREC_NONE}
 };
@@ -355,6 +355,12 @@ static bool evaluate_nud() {
         }
         
         return true;
+    case TOKEN_ABS:
+        if (!evaluate_func(fabs)) {
+            return false;
+        }
+
+        return true;
     case TOKEN_SQRT:
         if (!evaluate_func(sqrt)) {
             return false;
@@ -405,12 +411,6 @@ static bool evaluate_nud() {
         return true;
     case TOKEN_ARCTAN:
         if (!evaluate_func(atan)) {
-            return false;
-        }
-
-        return true;
-    case TOKEN_ABS:
-        if (!evaluate_func(fabs)) {
             return false;
         }
 
