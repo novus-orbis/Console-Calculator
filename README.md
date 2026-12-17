@@ -1,5 +1,5 @@
 # Console Calculator
-A small C program that evaluates math expressions from console input.
+A small C program that evaluates math expressions from console input. It supports various math operations and using parentheses for grouping.
 
 # Supported Operations
 | Syntax | Name |
@@ -25,3 +25,14 @@ A small C program that evaluates math expressions from console input.
 | `e` | Euler's number |
 | `pi` | π |
 | `ANS` | result of the previous evaluation |
+
+# Example Inputs
+| Expression | Expected Result |
+| :--- | :--- |
+| `36.597 + 694 * -0.42` | `-254.883` |
+| `14 * (3 + 17)` | `280` |
+| `(5.6124e3 - -7342.353) / -(93.43e-2)` | `-13865.7315637376` |
+| `3!^5 / 99^-0.25` | `24528.1645236405` |
+| `log(abs(-pi) - 3^0.1)` | `0.306525703476` |
+| `sqrt(ln(e^64))!` | `40320` |
+| `arccos(cos(pi / 3))` | `1.0471975511966` |
