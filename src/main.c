@@ -493,6 +493,8 @@ static bool evaluate_prec(Precedence prec) {
 }
 
 static bool evaluate(const char* expr) {
+    stack_size = 0;
+
     curr_c = expr;
     next_token();
 
@@ -500,61 +502,68 @@ static bool evaluate(const char* expr) {
         return false;
     }
 
-    if (curr_tok.type != TOKEN_EXPR_END) {
-        return false;
-    }
-
-    if (stack_size != 1) {
+    if (curr_tok.type != TOKEN_EXPR_END || stack_size != 1) {
         return false;
     }
 
     pop_operand(&answer);
-    stack_size = 0;
 
     return true;
 }
 
+static void eval_and_print(const char* expr) {
+    if (!evaluate(expr)) {
+        printf("SYNTAX ERROR\n");
+    } else {
+        printf("%.*g\n", DBL_DIG, answer);
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) {
-        if (!evaluate(argv[1])) {
-            printf("SYNTAX ERROR\n");
-        } else {
-            printf("%.*g\n", DBL_DIG, answer);
-        }
+        eval_and_print(argv[1]);
     } else {
         char input[256];
 
         while (true) {
             printf(">> ");
+            fflush(stdout);
 
             if (fgets(input, sizeof(input), stdin) == NULL) {
                 if (ferror(stdin)) {
                     perror("ERROR READING INPUT");
                     return EXIT_FAILURE;
                 }
+
+                break;
             }
 
-            if (memchr(input, '\n', sizeof(input)) == NULL) {
-                printf("INPUT TOO LONG\n");
-                int c;
-                while ((c = fgetc(stdin)) != '\n' && c != EOF);
-            } else {
-                size_t length = strlen(input) - 1;
+            size_t length = strlen(input);
+            if (length == 0) {
+                continue;
+            }
 
-                if (length == 4 && memcmp(input, "exit", 4) == 0) {
-                    return 0;
-                }
-
+            if (input[length - 1] == '\n') {
+                input[--length] = '\0';
                 if (length == 0) {
                     continue;
                 }
+            } else if (length == sizeof(input) - 1) {
+                printf("INPUT TOO LONG\n");
 
-                if (!evaluate(input)) {
-                    printf("SYNTAX ERROR\n");
-                } else {
-                    printf("%.*g\n", DBL_DIG, answer);
+                int c;
+                while ((c = fgetc(stdin)) != '\n' && c != EOF) {
+                    continue;
                 }
+
+                continue;
             }
+
+            if (length == 4 && memcmp(input, "exit", 4) == 0) {
+                return EXIT_SUCCESS;
+            }
+
+            eval_and_print(input);
         }
     }
 
