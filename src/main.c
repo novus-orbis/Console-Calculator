@@ -116,14 +116,14 @@ bool pop_operand(double* value) {
 }
 
 static void next_token() {
-    while (isspace(*curr_c)) {
+    while (isspace((unsigned char)*curr_c)) {
         ++curr_c;
     }
 
     start_c = curr_c++;
 
-    if (isdigit(*start_c) ||
-        (*start_c == '.' && isdigit(*curr_c))) {
+    if (isdigit((unsigned char)*start_c) ||
+        (*start_c == '.' && isdigit((unsigned char)*curr_c))) {
         char* num_end;
         double number = strtod(start_c, &num_end);
         curr_c = num_end;
@@ -131,8 +131,8 @@ static void next_token() {
         return;
     }
 
-    if (isalpha(*start_c)) {
-        while (isalpha(*curr_c)) {
+    if (isalpha((unsigned char)*start_c)) {
+        while (isalpha((unsigned char)*curr_c)) {
             ++curr_c;
         }
 
