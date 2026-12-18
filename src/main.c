@@ -295,7 +295,7 @@ static bool evaluate_func(double (*func)(double)) {
 }
 
 // null denotation
-// for parsing tokens expected to start an expression
+// For parsing tokens expected to start an expression.
 static bool evaluate_nud() {
     Token token = curr_tok;
     next_token();
@@ -357,14 +357,13 @@ static bool evaluate_nud() {
         }
         
         return true;
-    // function parsing is a bit of hack
+    // Function parsing is a bit of hack
     // because, properly, they should be
     // evaluated in led by using the
-    // opening parentheses
-
+    // opening parentheses.
     // I get away with it here because all functions
     // only have one parameter and function currying
-    // isn't relevant here
+    // isn't relevant to this program.
     case TOKEN_ABS:
         if (!evaluate_func(fabs)) {
             return false;
@@ -431,7 +430,7 @@ static bool evaluate_nud() {
 }
 
 // left denotation
-// for parsing tokens expected to continue an expression
+// For parsing tokens expected to continue an expression.
 static bool evaluate_led() {
     Token op = curr_tok;
     next_token();
@@ -450,11 +449,11 @@ static bool evaluate_led() {
         return true;
     }
 
-    // ensure right to left evaluation for right associative operators
+    // Ensure right to left evaluation for right associative operators.
     if (parse_info[op.type].assoc == ASSOC_RIGHT) {
-        // subtracting one ensures that the calculator evaluates all other
+        // Subtracting one ensures that the calculator evaluates all other
         // same precedence right associative operations on the right hand side first
-        // because their precedence will be greater than their precedence minus one
+        // because their precedence will be greater than their precedence minus one.
         if (!evaluate_prec(parse_info[op.type].prec_infix - 1)) {
             return false;
         }
@@ -501,8 +500,8 @@ static bool evaluate_prec(Precedence prec) {
         return false;
     }
 
-    // find and evaluate operations with higher precedence first
-    // before evaluating the current one
+    // Find and evaluate operations with higher precedence first
+    // before evaluating the current one.
     while (prec < parse_info[curr_tok.type].prec_infix) {
         if (!evaluate_led()) {
             return false;
@@ -541,8 +540,8 @@ static void eval_and_print(const char* expr) {
 
 int main(int argc, char** argv) {
     if (argc > 1) {
-        // ran when the program is invoked with args
-        // will just simply evaluate the first arg as an expression
+        // This path runs when the program is invoked with args.
+        // It will just simply evaluate the first arg as an expression.
         eval_and_print(argv[1]);
     } else {
         char input[256];
