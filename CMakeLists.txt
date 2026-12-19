@@ -1,6 +1,4 @@
 cmake_minimum_required(VERSION 3.15)
-project(ConsoleCalculator C)
+project(ConsoleCalculator LANGUAGES C)
 
-add_executable(ConsoleCalculator
-    src/main.c
-)
+add_executable(calculator src/main.c)
