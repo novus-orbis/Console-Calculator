@@ -1,5 +1,6 @@
 # Console Calculator
 A small C program that evaluates math expressions from console input. It supports various math operations and using parentheses for grouping.
+It uses Pratt parsing to parse input and a stack to store evaluation temporaries.
 
 # Supported Operations
 | Syntax | Name |
